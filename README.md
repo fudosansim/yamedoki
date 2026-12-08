@@ -30,10 +30,10 @@ README.md    … このファイル
 
 `index.html` の中の次の2か所を書き換えます（`▼ …「note販売ページ」のURLに書き換えてください` というコメントが目印です）。
 
-| ツール | 要素ID | 初期値 |
+| ツール | 要素ID | 現在の設定 |
 |---|---|---|
-| ミライ試算 | `link-mirai` | `#`（未設定） |
-| イエくらべ | `link-iekurabe` | `#`（未設定） |
+| ミライ試算 | `link-mirai` | `https://note.com/darkpsycology/n/nc4317f6fc937` |
+| イエくらべ | `link-iekurabe` | `https://note.com/darkpsycology/n/n00a2a09aa7d1` |
 
 ## 画面の構成
 
