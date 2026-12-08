@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ヤメ時試算｜会社員 vs 転職 vs 独立 リアル分岐点シミュレーター</title>
+<meta name="description" content="今の会社を辞めて転職・独立したら手取りと将来はどう変わる？社会保険・税金・経費・退職金ロスまで含めて試算するシミュレーター。">
+<meta name="theme-color" content="#1b2430">
+<style>
+:root{
+  --bg:#f3efe6; --card:#fffdf8; --ink:#1b2430; --sub:#5d6573; --line:#e3dccd; --soft:#ebe5d8;
+  --now:#4a6285; --job:#15897a; --free:#e0662b;
+  --plus:#15834f; --minus:#c8372d;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+  line-height:1.6;font-feature-settings:"palt";
+  padding-bottom:calc(110px + env(safe-area-inset-bottom));
+}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+button{font-family:inherit;color:inherit}
+
+/* ---------- header ---------- */
+header.top{padding:18px 0 8px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--ink);display:grid;place-items:center;flex:none}
+.brand h1{font-size:23px;margin:0;font-weight:800;letter-spacing:.05em;line-height:1.2}
+.brand p{margin:2px 0 0;font-size:11.5px;color:var(--sub);line-height:1.4}
+
+/* ---------- live bar (sticky) ---------- */
+.live{
+  position:sticky;top:0;z-index:20;margin:8px -14px 0;padding:8px 14px;
+  background:rgba(243,239,230,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.live-in{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lv{background:var(--card);border-radius:10px;padding:5px 8px 6px;border-top:3px solid var(--c)}
+.lv .t{font-size:10.5px;color:var(--sub);display:block;line-height:1.3}
+.lv .v{font-size:17px;font-weight:800;line-height:1.25}
+.lv .v small{font-size:10px;font-weight:600;margin-left:1px}
+.lv .d{font-size:10.5px;font-weight:700;display:block;line-height:1.2;min-height:13px}
+
+/* ---------- hero ---------- */
+.hero{
+  margin-top:14px;background:var(--ink);color:#f6f1e7;border-radius:20px;padding:18px 18px 14px;
+  position:relative;overflow:hidden;
+}
+.hero::after{content:"";position:absolute;right:-50px;top:-50px;width:170px;height:170px;border-radius:50%;
+  background:radial-gradient(circle,rgba(224,102,43,.38),rgba(224,102,43,0) 70%)}
+.hero-label{font-size:13px;line-height:1.5;color:#cfd5de;position:relative}
+.hero-label b{color:#fff}
+.hero-num{font-size:52px;font-weight:900;color:#ff8a4c;line-height:1.1;margin:6px 0 2px;letter-spacing:-.01em;position:relative}
+.hero-num small{font-size:20px;margin-left:4px;color:#ffb48a}
+.hero-sub{font-size:12px;color:#aeb6c2;position:relative}
+.hero-rows{margin-top:12px;border-top:1px solid rgba(255,255,255,.14);position:relative}
+.hr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.10)}
+.hr span{font-size:12.5px;line-height:1.45;color:#d9dee6}
+.hr span em{font-style:normal;color:#fff;font-weight:700}
+.delta{font-size:24px;font-weight:900;white-space:nowrap}
+.delta small{font-size:12px;margin-left:2px}
+.hero .pos{color:#5fe0a0}.hero .neg{color:#ff7d72}
+.hero-foot{font-size:12px;color:#cfd5de;padding-top:10px;position:relative}
+.hero-foot b{color:#fff}
+
+/* ---------- cards ---------- */
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin-top:14px;border:1px solid var(--line)}
+.card h2{font-size:15.5px;margin:0 0 10px;font-weight:800;display:flex;align-items:center;gap:8px}
+.card h2 .no{font-size:11px;background:var(--ink);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700}
+.muted{color:var(--sub);font-size:12px}
+
+/* ---------- tabs ---------- */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);padding:4px;border-radius:12px;margin-bottom:6px}
+.tab{border:0;background:transparent;padding:9px 4px;border-radius:9px;font-size:12.5px;font-weight:700;color:var(--sub);cursor:pointer;line-height:1.25}
+.tab small{display:block;font-size:10px;font-weight:600}
+.tab.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tab.on[data-tab="now"]{box-shadow:inset 0 -3px 0 var(--now),0 1px 3px rgba(0,0,0,.08)}
+.tab.on[data-tab="a"]{box-shadow:inset 0 -3px 0 var(--job),0 1px 3px rgba(0,0,0,.08)}
+.tab.on[data-tab="b"]{box-shadow:inset 0 -3px 0 var(--free),0 1px 3px rgba(0,0,0,.08)}
+.panel{display:none}.panel.on{display:block}
+.panel-note{font-size:12px;color:var(--sub);background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:10px;line-height:1.55}
+.panel-note b{color:var(--ink)}
+
+/* ---------- slider field ---------- */
+.field{padding:12px 0 8px;border-bottom:1px dashed var(--line)}
+.field:last-child{border-bottom:0}
+.f-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.f-label{font-size:13px;font-weight:700;line-height:1.4}
+.f-val{font-size:21px;font-weight:800;white-space:nowrap;color:var(--acc)}
+.f-val small{font-size:12px;font-weight:700;margin-left:2px}
+.f-note{font-size:11px;color:var(--sub);line-height:1.45;margin-top:1px}
+.f-ctrl{display:flex;align-items:center;gap:8px;margin-top:4px}
+.step{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation;color:var(--ink)}
+.step:active{background:var(--soft)}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:40px;background:transparent;margin:0;touch-action:pan-y}
+input[type=range]:focus{outline:none}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;
+  background:linear-gradient(to right,var(--acc) 0,var(--acc) var(--p,50%),#ddd5c5 var(--p,50%),#ddd5c5 100%)}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:#ddd5c5}
+input[type=range]::-moz-range-progress{height:8px;border-radius:8px;background:var(--acc)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--acc);margin-top:-10px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 2px 6px rgba(0,0,0,.18)}
+input[type=range]:focus-visible::-webkit-slider-thumb{outline:3px solid rgba(0,0,0,.25)}
+
+/* toggle */
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.tg:last-child{border-bottom:0}
+.tg input{position:absolute;opacity:0;pointer-events:none}
+.sw{flex:none;width:52px;height:30px;border-radius:30px;background:#d4ccbb;position:relative;transition:.2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.tg input:checked + .sw{background:var(--acc)}
+.tg input:checked + .sw::after{left:25px}
+.tg input:focus-visible + .sw{outline:3px solid rgba(0,0,0,.25)}
+
+/* ---------- table ---------- */
+.tbl-wrap{overflow-x:auto;margin:0 -4px}
+table.cmp{width:100%;border-collapse:collapse;font-size:12.5px;min-width:320px}
+.cmp th,.cmp td{padding:8px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.cmp th:first-child,.cmp td:first-child{text-align:left;white-space:normal;color:var(--sub);font-size:11.5px;line-height:1.35;padding-left:4px}
+.cmp thead th{font-size:12px;padding-top:4px;border-bottom:2px solid var(--ink)}
+.cmp thead th span{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:1px}
+.cmp thead th small{display:block;font-size:9.5px;color:var(--sub);font-weight:600}
+.cmp tr.key td{font-weight:800;font-size:14.5px;background:#faf5ea}
+.cmp tr.key td:first-child{font-size:12px;color:var(--ink)}
+.cmp tr.sub td{font-size:11.5px;color:var(--sub)}
+.cmp td.best{color:var(--plus)}
+.cmp td.best::before{content:"▲";font-size:8px;margin-right:2px;vertical-align:2px}
+
+/* ---------- chart ---------- */
+.seg{display:inline-grid;grid-template-columns:1fr 1fr;background:var(--soft);padding:3px;border-radius:10px;gap:3px;width:100%}
+.seg button{border:0;background:transparent;padding:8px 4px;border-radius:8px;font-size:12px;font-weight:700;color:var(--sub);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;margin:10px 0 2px;color:var(--sub)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#chart{width:100%;height:auto;display:block}
+.chart-diff{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.cd{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:11.5px;line-height:1.5}
+.cd b{font-size:13px}
+.pos{color:var(--plus)}.neg{color:var(--minus)}
+
+/* ---------- loss box ---------- */
+.loss{display:grid;gap:8px}
+.loss-item{border-left:4px solid var(--free);background:#fff6ef;border-radius:0 10px 10px 0;padding:9px 12px}
+.loss-item .lt{font-size:12px;color:var(--sub)}
+.loss-item .lv2{font-size:18px;font-weight:800;line-height:1.35}
+.loss-item .lv2 small{font-size:12px;font-weight:700}
+.loss-item .ln{font-size:11px;color:var(--sub);line-height:1.5;margin-top:2px}
+
+/* ---------- related ---------- */
+.rel{display:grid;gap:10px}
+.rel a{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;transition:.15s}
+.rel a:active{transform:scale(.99);background:var(--soft)}
+.rel .ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:900;color:#fff;font-size:15px}
+.rel .rt{font-weight:800;font-size:14.5px}
+.rel .rd{font-size:11.5px;color:var(--sub);line-height:1.45}
+.rel .arr{margin-left:auto;color:var(--sub);font-size:18px}
+
+details.assume summary{cursor:pointer;font-weight:800;font-size:14px;list-style:none;display:flex;justify-content:space-between}
+details.assume summary::-webkit-details-marker{display:none}
+details.assume summary::after{content:"＋";color:var(--sub)}
+details.assume[open] summary::after{content:"－"}
+details.assume ul{padding-left:18px;margin:10px 0 0;font-size:12px;color:var(--sub);line-height:1.7}
+details.assume li b{color:var(--ink)}
+
+.reset{display:block;width:100%;margin:16px 0 6px;padding:13px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.reset:active{background:var(--soft)}
+.saved{text-align:center;font-size:11px;color:var(--sub)}
+
+/* ---------- fixed footer disclaimer ---------- */
+footer.disc{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  background:rgba(27,36,48,.96);color:#cdd3dc;
+  font-size:10px;line-height:1.55;padding:7px 14px calc(7px + env(safe-area-inset-bottom));
+}
+footer.disc p{max-width:560px;margin:0 auto}
+.toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:20px;font-size:12.5px;opacity:0;pointer-events:none;transition:.25s;z-index:40}
+.toast.show{opacity:1}
+
+@media (min-width:600px){
+  .hero-num{font-size:60px}
+  footer.disc{font-size:11px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff8a4c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M4 10c0-4 4-6 8-6"/><path d="M12 4l-2-2M12 4l-2 2"/><path d="M12 12h8"/><path d="M18 10l2 2-2 2"/><path d="M4 14h5"/></svg>
+      </div>
+      <div>
+        <h1>ヤメ時試算</h1>
+        <p>会社員 vs 転職 vs 独立　リアル分岐点シミュレーター</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- 操作中も常に見える手取りサマリー -->
+  <div class="live" aria-live="polite">
+    <div class="live-in">
+      <div class="lv" style="--c:var(--now)"><span class="t">現在 手取り/月</span><span class="v num" id="lvNow">—</span><span class="d">&nbsp;</span></div>
+      <div class="lv" style="--c:var(--job)"><span class="t">転職 手取り/月</span><span class="v num" id="lvJob">—</span><span class="d num" id="lvJobD"></span></div>
+      <div class="lv" style="--c:var(--free)"><span class="t">独立 手取り/月</span><span class="v num" id="lvFree">—</span><span class="d num" id="lvFreeD"></span></div>
+    </div>
+  </div>
+
+  <!-- 1. 結論カード -->
+  <section class="hero" aria-label="結論">
+    <div class="hero-label">会社員と同じ手取りを維持するために必要な、<br><b>独立後の最低年商</b></div>
+    <div class="hero-num num"><span id="beSales">—</span><small>万円</small></div>
+    <div class="hero-sub" id="beSub">&nbsp;</div>
+    <div class="hero-rows">
+      <div class="hr">
+        <span>今の設定（年商<em id="hSales">—</em>）だと<br>独立<em>1年目</em>の手取りは会社員より</span>
+        <b class="delta num" id="d1">—</b>
+      </div>
+      <div class="hr">
+        <span>2年目以降<br><span style="font-size:11px;color:#aeb6c2">住民税・国保が独立後の所得ベースに切替</span></span>
+        <b class="delta num" id="d2">—</b>
+      </div>
+    </div>
+    <div class="hero-foot" id="beReal">&nbsp;</div>
+  </section>
+
+  <!-- 入力 -->
+  <section class="card" aria-label="条件の入力">
+    <h2><span class="no">入力</span>条件を動かす</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-tab="now" role="tab">現在<small>会社員</small></button>
+      <button class="tab" data-tab="a" role="tab">比較A<small>転職</small></button>
+      <button class="tab" data-tab="b" role="tab">比較B<small>独立</small></button>
+    </div>
+    <div class="panel on" id="p-now" style="--acc:var(--now)"></div>
+    <div class="panel" id="p-a" style="--acc:var(--job)"></div>
+    <div class="panel" id="p-b" style="--acc:var(--free)"></div>
+  </section>
+
+  <!-- 2. 比較テーブル -->
+  <section class="card" aria-label="3パターン比較">
+    <h2><span class="no">比較</span>現在 vs 転職 vs 独立（年額）</h2>
+    <div class="tbl-wrap">
+      <table class="cmp num" id="tbl"></table>
+    </div>
+    <p class="muted" style="margin:8px 0 0">※独立は「2年目以降」の定常状態。手取り＝額面（年商−経費）−社会保険料−税金。独立の手取りには共済・iDeCoの積立分（将来の自分の資産）を含みます。</p>
+  </section>
+
+  <!-- 3. 累積グラフ -->
+  <section class="card" aria-label="累積手取りグラフ">
+    <h2><span class="no">将来</span>5年・10年後の累積手取り</h2>
+    <div class="seg" role="tablist">
+      <button class="on" data-mode="cash">累積手取り（キャッシュ）</button>
+      <button data-mode="real">実質（年金・退職金ロス差引）</button>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--now)"></i>現在の会社</span>
+      <span><i style="background:var(--job)"></i>転職</span>
+      <span><i style="background:var(--free)"></i>独立</span>
+    </div>
+    <svg id="chart" viewBox="0 0 340 230" role="img" aria-label="累積手取りの比較グラフ"></svg>
+    <div class="chart-diff" id="chartDiff"></div>
+    <p class="muted" style="margin:8px 0 0" id="chartNote"></p>
+  </section>
+
+  <!-- 将来ロス -->
+  <section class="card" aria-label="将来ロス">
+    <h2><span class="no">注意</span>会社員を辞めることの「見えないロス」</h2>
+    <div class="loss" id="loss"></div>
+  </section>
+
+  <!-- 4. 関連ツール（クロスセル） -->
+  <section class="card" aria-label="関連ツール">
+    <h2><span class="no">次へ</span>あわせて試算したい関連ツール</h2>
+    <div class="rel">
+      <!-- ▼ ミライ試算の「note販売ページ」のURLに書き換えてください（アプリ本体のURLは載せない） -->
+      <a id="link-mirai" href="#" target="_blank" rel="noopener">
+        <span class="ic" style="background:#4a6285">ミ</span>
+        <span><span class="rt">ミライ試算</span><br><span class="rd">独立後の手取りで、将来の家計キャッシュフローは回る？目標から逆算して試算</span><br><span class="rd" style="font-weight:700;color:var(--ink)">noteで詳しく見る</span></span>
+        <span class="arr">›</span>
+      </a>
+      <!-- ▼ イエくらべの「note販売ページ」のURLに書き換えてください（アプリ本体のURLは載せない） -->
+      <a id="link-iekurabe" href="#" target="_blank" rel="noopener">
+        <span class="ic" style="background:#15897a">イ</span>
+        <span><span class="rt">イエくらべ</span><br><span class="rd">マイホーム購入 vs 賃貸（＋NISA）を35年で比較。独立前後のローン審査も要チェック</span><br><span class="rd" style="font-weight:700;color:var(--ink)">noteで詳しく見る</span></span>
+        <span class="arr">›</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- 計算の前提 -->
+  <section class="card">
+    <details class="assume">
+      <summary>計算の前提（概算モデル）</summary>
+      <ul>
+        <li><b>会社員</b>：給与所得控除（令和7年改正後の速算式）、社会保険料は額面の約15.0%（40〜64歳は介護保険込み約15.8%）。厚生年金は年1,000万円相当で頭打ち。</li>
+        <li><b>税金</b>：所得税は累進税率×1.021（復興特別所得税）。住民税は課税所得×10%＋均等割5,000円。基礎控除は所得税が令和7・8年分の段階制、住民税43万円。扶養1人あたり所得税38万円・住民税33万円を控除（16歳未満の子は実際には控除なし）。</li>
+        <li><b>独立</b>：事業所得＝年商×(1−経費率)−青色申告特別控除65万円。国民年金は年約21万円。国保は全国平均モデル（所得割10%＋40〜64歳は介護分2%、均等割5万円×世帯人数、上限106万円／40歳未満89万円）。共済・iDeCo掛金は全額所得控除（国保の計算には影響しません）。</li>
+        <li><b>独立1年目</b>：住民税と国保は前年（会社員時代）の所得で決まるため、住民税は会社員時と同額、健康保険は「国保」と「任意継続」の安い方で計算。</li>
+        <li><b>個人事業税</b>：ONの場合、(年商−経費−290万円)×5%（法定業種の場合。業種により非課税・税率違いあり）。</li>
+        <li><b>将来ロス</b>：退職金は入社22歳〜定年60歳の38年で均等に積み上がるとみなし年割。厚生年金は報酬比例部分（5.481/1000）×年収で、独立1年あたりの年金減額を計算し、受給20年分で一括換算。</li>
+        <li>昇給・インフレ・運用益、消費税（年商1,000万円超やインボイス登録時）、各種軽減措置は考慮していません。</li>
+      </ul>
+    </details>
+  </section>
+
+  <button class="reset" id="resetBtn" type="button">↺ 入力を初期値にリセット</button>
+  <p class="saved">入力値はこの端末のブラウザにだけ自動保存されます（サーバー送信なし）</p>
+
+</div>
+
+<footer class="disc">
+  <p>※本ツールの試算結果は、日本の一般的な税制・社会保険料率をもとにした概算目安です。国民健康保険料はお住まいの自治体により大きく異なります。実際の税務・転職・独立の最終判断は、税理士・公的機関等の公式情報をご確認のうえ、ご自身の責任で行ってください。</p>
+</footer>
+<div class="toast" id="toast">初期値に戻しました</div>
+
+<script>
+/* =====================================================================
+   ヤメ時試算 — 計算ロジック（すべて概算目安）
+   ===================================================================== */
+/*CALC-START*/
+const MAN = 10000;
+
+/* 給与所得控除（令和7年分以降の速算式。最低保障額65万円） */
+function kyuyoShotokuKojo(g){
+  if (g <= 1900000) return Math.min(g, 650000);
+  if (g <= 3600000) return g * 0.3 + 80000;
+  if (g <= 6600000) return g * 0.2 + 440000;
+  if (g <= 8500000) return g * 0.1 + 1100000;
+  return 1950000; // 上限
+}
+
+/* 所得税の基礎控除（令和7・8年分：合計所得に応じた段階制） */
+function kisoKojoIT(sum){
+  if (sum <= 1320000) return 950000;
+  if (sum <= 3360000) return 880000;
+  if (sum <= 4890000) return 680000;
+  if (sum <= 6550000) return 630000;
+  if (sum <= 23500000) return 580000;
+  if (sum <= 24000000) return 480000;
+  if (sum <= 24500000) return 320000;
+  if (sum <= 25000000) return 160000;
+  return 0;
+}
+/* 住民税の基礎控除（43万円。合計所得2,400万円超で逓減） */
+function kisoKojoRT(sum){
+  if (sum <= 24000000) return 430000;
+  if (sum <= 24500000) return 290000;
+  if (sum <= 25000000) return 150000;
+  return 0;
+}
+
+/* 所得税：課税所得（1,000円未満切捨）×累進税率−控除額、×1.021（復興特別所得税） */
+function incomeTax(taxable){
+  const t = Math.floor(Math.max(0, taxable) / 1000) * 1000;
+  let tax;
+  if (t <= 1949000)       tax = t * 0.05;
+  else if (t <= 3299000)  tax = t * 0.10 - 97500;
+  else if (t <= 6949000)  tax = t * 0.20 - 427500;
+  else if (t <= 8999000)  tax = t * 0.23 - 636000;
+  else if (t <= 17999000) tax = t * 0.33 - 1536000;
+  else if (t <= 39999000) tax = t * 0.40 - 2796000;
+  else                    tax = t * 0.45 - 4796000;
+  return Math.floor(tax * 1.021);
+}
+/* 住民税：課税所得×10%（所得割）＋均等割5,000円（森林環境税込み）。調整控除・非課税限度額は省略 */
+function residentTax(taxable){
+  const t = Math.floor(Math.max(0, taxable) / 1000) * 1000;
+  return Math.round(t * 0.10) + 5000;
+}
+
+/* 40〜64歳は介護保険第2号被保険者 */
+function isCareAge(age){ return age >= 40 && age < 65; }
+
+/* ---------- 会社員（現在・転職後） ---------- */
+function employee(G, age, deps){
+  const care = isCareAge(age);
+  // 社会保険料（本人負担）：合計で約15.0%、40歳以上は約15.8%
+  //  健康保険 5.3%（協会けんぽ平均≒5%前後＋α）＋介護 0.8%
+  //  厚生年金 9.15%（標準報酬の上限があるため年1,000万円相当で頭打ちの概算）
+  //  雇用保険 0.55%
+  const health  = G * (0.053 + (care ? 0.008 : 0));
+  const pension = Math.min(G, 10000000) * 0.0915;
+  const koyo    = G * 0.0055;
+  const shaho   = health + pension + koyo;
+
+  const kyuyoShotoku = Math.max(0, G - kyuyoShotokuKojo(G));
+  // 扶養控除：1人あたり所得税38万円・住民税33万円（一般の控除対象扶養親族／配偶者控除相当の概算）
+  const it = incomeTax(kyuyoShotoku - shaho - kisoKojoIT(kyuyoShotoku) - 380000 * deps);
+  const rt = residentTax(kyuyoShotoku - shaho - kisoKojoRT(kyuyoShotoku) - 330000 * deps);
+  const tax = it + rt;
+  return {
+    gross: G, expense: 0, shaho, it, rt, jigyo: 0, tax,
+    net: G - shaho - tax, kyuyoShotoku, kakekin: 0, healthLabel: '健保・厚年・雇用'
+  };
+}
+
+/* ---------- 国民健康保険（全国平均モデル） ----------
+   所得割：(総所得−基礎控除43万円)×10%（40〜64歳は介護分＋2%）
+   均等割：1人5万円×世帯人数（平等割を含めた概算）＋介護分均等割1.7万円（40〜64歳本人）
+   上限：106万円（介護分込み）／40歳未満は89万円
+   ※小規模企業共済・iDeCo・社会保険料控除は国保の算定所得を下げない（旧ただし書き方式） */
+function kokuho(income, age, persons){
+  const care = isCareAge(age);
+  const base = Math.max(0, income - 430000);
+  const v = base * (0.10 + (care ? 0.02 : 0)) + 50000 * persons + (care ? 17000 : 0);
+  return Math.min(v, care ? 1060000 : 890000);
+}
+
+/* ---------- 独立・フリーランス ----------
+   year1=true のとき：住民税・国保は「前年＝会社員時代の所得」で決まる。
+   健康保険は国保 or 任意継続（全額自己負担 約10.6%＋介護1.6%、標準報酬月額上限32万円）の安い方。 */
+const KOKUMIN_NENKIN = 17510 * 12; // 令和7年度 月17,510円 → 年約21万円
+
+function freelance(s, salesYen, year1, empPrev){
+  const sales   = salesYen;
+  const expense = sales * s.expense / 100;
+  const preBlue = sales - expense;                              // 青色控除前の事業所得
+  const blue    = s.aoiro ? Math.min(650000, Math.max(0, preBlue)) : 0; // 青色申告特別控除65万円
+  const jigyoShotoku = Math.max(0, preBlue - blue);
+  const persons = 1 + s.deps;
+  const care = isCareAge(s.age);
+
+  // 国民年金：本人分。配偶者が第3号被保険者だった場合は配偶者分も必要
+  const nenkin = KOKUMIN_NENKIN * (s.spouse ? 2 : 1);
+
+  let health, healthLabel;
+  if (year1){
+    const kk   = kokuho(empPrev.kyuyoShotoku, s.age, persons);
+    const nini = Math.min(empPrev.gross, 320000 * 12) * (0.106 + (care ? 0.016 : 0));
+    if (nini < kk){ health = nini; healthLabel = '任意継続・国民年金'; }
+    else          { health = kk;   healthLabel = '国保・国民年金'; }
+  } else {
+    health = kokuho(jigyoShotoku, s.age, persons);
+    healthLabel = '国保・国民年金';
+  }
+  const shaho   = health + nenkin;
+  const kakekin = s.kyosai * MAN * 12; // 小規模企業共済等掛金控除（全額所得控除）
+
+  const it = incomeTax(jigyoShotoku - shaho - kakekin - kisoKojoIT(jigyoShotoku) - 380000 * s.deps);
+  const rt = year1
+    ? empPrev.rt // 1年目の住民税は会社員時代の所得ベース
+    : residentTax(jigyoShotoku - shaho - kakekin - kisoKojoRT(jigyoShotoku) - 330000 * s.deps);
+  // 個人事業税：(青色控除前の所得−事業主控除290万円)×5%（法定業種の場合）
+  const jigyo = s.jigyozei ? Math.max(0, preBlue - 2900000) * 0.05 : 0;
+  const tax = it + rt + jigyo;
+
+  return {
+    gross: sales, expense, shaho, health, nenkin, it, rt, jigyo, tax,
+    net: sales - expense - shaho - tax, // 手取り（共済・iDeCo積立分を含む）
+    kakekin, jigyoShotoku, healthLabel
+  };
+}
+
+/* ---------- 会社員を辞めることの将来ロス ----------
+   退職金：22歳入社〜60歳定年の38年で均等に積み上がる想定 → 1年あたり＝想定退職金÷38
+   厚生年金：報酬比例部分＝平均標準報酬額×5.481/1000×加入月数
+            → 1年会社員を続けるごとに、65歳以降の年金が「年収×0.5481%」増える
+            → 独立するとこれが無くなる。受給期間20年（65〜85歳）で一括換算 */
+const RETIRE_AGE = 60, CAREER_YEARS = 38, PENSION_YEARS = 20;
+function lossCalc(s){
+  const G = s.salary * MAN;
+  const yearsLeft = Math.max(0, RETIRE_AGE - s.age);
+  const taishokuPerYear = yearsLeft > 0 ? s.taishoku * MAN / CAREER_YEARS : 0;
+  const taishokuTotal   = taishokuPerYear * yearsLeft;
+  const pensionPerYear  = Math.min(G, 10000000) * 0.005481;  // 独立1年あたりの「将来年金の年額」減少
+  const pensionLump     = pensionPerYear * PENSION_YEARS;    // 受給20年換算
+  return {
+    yearsLeft, taishokuPerYear, taishokuTotal, pensionPerYear, pensionLump,
+    annualTotal: taishokuPerYear + pensionLump,
+    // N年独立した場合の累計ロス
+    lossN(n){ return taishokuPerYear * Math.min(n, yearsLeft) + pensionLump * n; }
+  };
+}
+
+/* 逆算：独立（2年目以降）の手取り − extra ≥ target となる最低年商を二分探索 */
+function breakeven(s, target, extra, emp){
+  const f = y => freelance(s, y, false, emp).net - extra;
+  let lo = 0, hi = 100000000; // 1億円まで
+  if (f(hi) < target) return Infinity;
+  for (let i = 0; i < 60; i++){
+    const mid = (lo + hi) / 2;
+    if (f(mid) >= target) hi = mid; else lo = mid;
+  }
+  return hi;
+}
+
+function calcAll(s){
+  const emp  = employee(s.salary * MAN, s.age, s.deps);
+  const job  = employee(s.tenshoku * MAN, s.age, s.deps);
+  const fr   = freelance(s, s.sales * MAN, false, emp);
+  const fr1  = freelance(s, s.sales * MAN, true, emp);
+  const loss = lossCalc(s);
+  const be     = breakeven(s, emp.net, 0, emp);
+  const beReal = breakeven(s, emp.net, loss.annualTotal, emp);
+  const cum = n => ({
+    now: emp.net * n,
+    job: job.net * n,
+    free: fr1.net + fr.net * (n - 1),
+    freeReal: fr1.net + fr.net * (n - 1) - loss.lossN(n)
+  });
+  return { emp, job, fr, fr1, loss, be, beReal, y5: cum(5), y10: cum(10) };
+}
+/*CALC-END*/
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+const KEY = 'yamedoki_v1';
+const DEF = { salary:550, age:35, deps:1, taishoku:1000, tenshoku:620,
+              sales:700, expense:25, aoiro:true, kyosai:3, spouse:false, jigyozei:true };
+
+const FIELDS = {
+  now: [
+    { k:'salary',   label:'現在の額面年収', min:300, max:1500, step:10, unit:'万円' },
+    { k:'age',      label:'年齢', min:20, max:60, step:1, unit:'歳', note:'40歳以上は介護保険料が加算されます' },
+    { k:'deps',     label:'扶養家族の人数', min:0, max:4, step:1, unit:'人', note:'配偶者・扶養親族の人数（国保の均等割にも反映）' },
+    { k:'taishoku', label:'定年までいた場合の想定退職金', min:0, max:3000, step:50, unit:'万円', note:'辞めることによる退職金ロスの年割計算に使用' }
+  ],
+  a: [
+    { k:'tenshoku', label:'転職後の想定年収', min:300, max:1500, step:10, unit:'万円' }
+  ],
+  b: [
+    { k:'sales',   label:'独立後の想定年商（売上）', min:300, max:2000, step:10, unit:'万円' },
+    { k:'expense', label:'経費率', min:0, max:60, step:1, unit:'%', note:'事務所・通信・機材・交通費など。IT系で10〜30%が目安' },
+    { k:'aoiro',   toggle:true, label:'青色申告（65万円控除）を適用', note:'e-Tax申告＋複式簿記が条件' },
+    { k:'kyosai',  label:'小規模企業共済・iDeCoの月額掛金', min:0, max:10, step:0.5, unit:'万円/月', note:'全額が所得控除。手取りには「積立分」として含めて表示' },
+    { k:'spouse',  toggle:true, label:'扶養に配偶者を含む', note:'会社員の配偶者（第3号）は保険料0円。独立すると配偶者分の国民年金（年約21万円）も必要に' },
+    { k:'jigyozei',toggle:true, label:'個人事業税を含める', note:'法定業種なら所得290万円超の部分に約5%。業種により対象外も' }
+  ]
+};
+
+let S = load();
+let chartMode = 'cash';
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if (raw) return Object.assign({}, DEF, JSON.parse(raw));
+  }catch(e){}
+  return Object.assign({}, DEF);
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ---------- 書式 ---------- */
+const man  = v => Math.round(v / MAN).toLocaleString('ja-JP');
+const man1 = v => (v / MAN).toFixed(1);
+function signed(v, digits){
+  const n = digits ? (v / MAN).toFixed(digits) : Math.round(v / MAN).toLocaleString('ja-JP');
+  const num = Number(digits ? (v / MAN).toFixed(digits) : Math.round(v / MAN));
+  if (num === 0) return '±0';
+  return (v > 0 ? '+' : '−') + String(n).replace('-', '');
+}
+const cls = v => Math.round(v / MAN) === 0 ? '' : (v > 0 ? 'pos' : 'neg');
+const fmtVal = (f, v) => f.step < 1 ? Number(v).toFixed(1) : Number(v).toLocaleString('ja-JP');
+
+/* ---------- 入力UIの生成 ---------- */
+function buildInputs(){
+  for (const tab of Object.keys(FIELDS)){
+    const root = document.getElementById('p-' + tab);
+    let html = '';
+    for (const f of FIELDS[tab]){
+      if (f.toggle){
+        html += `<label class="tg"><span><span class="f-label">${f.label}</span>${f.note ? `<div class="f-note">${f.note}</div>` : ''}</span>
+          <input type="checkbox" data-k="${f.k}"><span class="sw" aria-hidden="true"></span></label>`;
+      } else {
+        html += `<div class="field">
+          <div class="f-head"><span class="f-label">${f.label}</span><span class="f-val num"><span data-out="${f.k}"></span><small>${f.unit}</small></span></div>
+          ${f.note ? `<div class="f-note">${f.note}</div>` : ''}
+          <div class="f-ctrl">
+            <button class="step" type="button" data-k="${f.k}" data-dir="-1" aria-label="${f.label}を減らす">−</button>
+            <input type="range" data-k="${f.k}" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}">
+            <button class="step" type="button" data-k="${f.k}" data-dir="1" aria-label="${f.label}を増やす">＋</button>
+          </div></div>`;
+      }
+    }
+    if (tab === 'a') html += `<div class="panel-note" id="noteA"></div>`;
+    if (tab === 'b') html += `<div class="panel-note" id="noteB"></div>`;
+    root.innerHTML = html;
+  }
+  document.querySelectorAll('input[type=range]').forEach(el => {
+    el.addEventListener('input', () => { S[el.dataset.k] = Number(el.value); syncInputs(); update(); });
+  });
+  document.querySelectorAll('input[type=checkbox][data-k]').forEach(el => {
+    el.addEventListener('change', () => { S[el.dataset.k] = el.checked; update(); });
+  });
+  // ＋/− ボタン（長押しで連続変更）
+  document.querySelectorAll('.step').forEach(btn => {
+    let timer, rep;
+    const f = findField(btn.dataset.k);
+    const bump = () => {
+      const v = Math.round((S[f.k] + f.step * Number(btn.dataset.dir)) * 10) / 10;
+      S[f.k] = Math.min(f.max, Math.max(f.min, v));
+      syncInputs(); update();
+    };
+    const stop = () => { clearTimeout(timer); clearInterval(rep); };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); bump(); timer = setTimeout(() => rep = setInterval(bump, 70), 380); });
+    ['pointerup','pointerleave','pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+    btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); bump(); } });
+  });
+}
+function findField(k){ for (const t in FIELDS) for (const f of FIELDS[t]) if (f.k === k) return f; }
+
+function syncInputs(){
+  document.querySelectorAll('input[type=range]').forEach(el => {
+    const f = findField(el.dataset.k);
+    el.value = S[f.k];
+    el.style.setProperty('--p', ((S[f.k] - f.min) / (f.max - f.min) * 100) + '%');
+    document.querySelector(`[data-out="${f.k}"]`).textContent = fmtVal(f, S[f.k]);
+  });
+  document.querySelectorAll('input[type=checkbox][data-k]').forEach(el => { el.checked = !!S[el.dataset.k]; });
+}
+
+/* ---------- 描画 ---------- */
+function update(){
+  const R = calcAll(S);
+  paintLive(R); paintHero(R); paintTable(R); paintChart(R); paintLoss(R); paintNotes(R);
+  save();
+}
+
+function paintLive(R){
+  const m = v => `${man1(v / 12)}<small>万</small>`;
+  document.getElementById('lvNow').innerHTML  = m(R.emp.net);
+  document.getElementById('lvJob').innerHTML  = m(R.job.net);
+  document.getElementById('lvFree').innerHTML = m(R.fr.net);
+  const dj = (R.job.net - R.emp.net) / 12, df = (R.fr.net - R.emp.net) / 12;
+  const a = document.getElementById('lvJobD'), b = document.getElementById('lvFreeD');
+  a.textContent = `現在比 ${signed(dj, 1)}万`; a.className = 'd num ' + cls(dj * 10);
+  b.textContent = `現在比 ${signed(df, 1)}万`; b.className = 'd num ' + cls(df * 10);
+}
+
+function paintHero(R){
+  const be = R.be;
+  document.getElementById('beSales').textContent = isFinite(be) ? man(be) : '算出不可';
+  document.getElementById('beSub').textContent = isFinite(be)
+    ? `月商 約${man1(be / 12)}万円（経費率${S.expense}%・青色${S.aoiro ? 'ON' : 'OFF'}・掛金${S.kyosai}万円/月の場合／2年目以降ベース）`
+    : '経費率が高すぎるため、この条件では到達できません';
+  document.getElementById('hSales').textContent = `${S.sales.toLocaleString('ja-JP')}万円`;
+  const d1 = R.fr1.net - R.emp.net, d2 = R.fr.net - R.emp.net;
+  const e1 = document.getElementById('d1'), e2 = document.getElementById('d2');
+  e1.innerHTML = `${signed(d1)}<small>万円</small>`; e1.className = 'delta num ' + cls(d1);
+  e2.innerHTML = `${signed(d2)}<small>万円/年</small>`; e2.className = 'delta num ' + cls(d2);
+  const gap = isFinite(R.beReal) ? R.beReal - S.sales * MAN : Infinity;
+  document.getElementById('beReal').innerHTML = isFinite(R.beReal)
+    ? `年金・退職金ロスまで含めた実質ラインは <b>年商${man(R.beReal)}万円</b>（今の設定より${gap > 0 ? `あと<b>${man(gap)}万円</b>必要` : `<b>${man(-gap)}万円</b>上回っています`}）`
+    : '年金・退職金ロスまで含めた実質ラインはこの条件では到達できません';
+}
+
+function paintTable(R){
+  const cols = [R.emp, R.job, R.fr];
+  const best = Math.max(...cols.map(c => c.net));
+  const row = (label, fn, kind) => `<tr class="${kind || ''}"><td>${label}</td>${cols.map((c, i) => {
+    const v = fn(c, i);
+    const isBest = kind === 'key' && label.includes('年額') && c.net === best;
+    return `<td class="${isBest ? 'best' : ''}">${v}</td>`;
+  }).join('')}</tr>`;
+  const y = v => v === null ? '—' : `${man(v)}万`;
+  const pct = v => `${(v * 100).toFixed(1)}%`;
+  document.getElementById('tbl').innerHTML = `
+    <thead><tr><th></th>
+      <th><span style="background:var(--now)"></span>現在<small>会社員</small></th>
+      <th><span style="background:var(--job)"></span>転職<small>会社員</small></th>
+      <th><span style="background:var(--free)"></span>独立<small>2年目〜</small></th></tr></thead>
+    <tbody>
+      ${row('額面年収／年商', c => y(c.gross))}
+      ${row('経費', c => c.expense ? y(c.expense) : '—')}
+      ${row('社会保険料', c => y(c.shaho))}
+      ${row('<span style="font-size:10px">内訳</span>', (c, i) => i < 2 ? '健保・厚年等' : '国保・国年', 'sub')}
+      ${row('所得税', c => y(c.it))}
+      ${row('住民税', c => y(c.rt))}
+      ${row('個人事業税', c => c.jigyo ? y(c.jigyo) : '—')}
+      ${row('税金 合計', c => y(c.tax))}
+      ${row('手取り（年額）', c => y(c.net), 'key')}
+      ${row('手取り（月額）', c => `${man1(c.net / 12)}万`, 'key')}
+      ${row('実効税率<br><span style="font-size:10px">税金÷額面</span>', c => pct(c.tax / c.gross))}
+      ${row('総負担率<br><span style="font-size:10px">(税+社保)÷額面</span>', c => pct((c.tax + c.shaho) / c.gross))}
+      ${row('うち共済・iDeCo積立', (c, i) => i === 2 ? y(c.kakekin) : '—', 'sub')}
+      ${row('独立1年目の手取り', (c, i) => i === 2 ? y(R.fr1.net) : '—', 'sub')}
+    </tbody>`;
+}
+
+function paintChart(R){
+  const svg = document.getElementById('chart');
+  const real = chartMode === 'real';
+  const groups = [
+    { label:'5年後',  d:R.y5 },
+    { label:'10年後', d:R.y10 }
+  ];
+  const vals = groups.map(g => [g.d.now, g.d.job, real ? g.d.freeReal : g.d.free]);
+  const max = Math.max(1, ...vals.flat()) * 1.12;
+  const colors = ['var(--now)', 'var(--job)', 'var(--free)'];
+  const top = 22, base = 196, H = base - top;
+  const gw = 150, bw = 38, gap = 8, x0 = 20;
+  let out = `<line x1="10" y1="${base}" x2="330" y2="${base}" stroke="#cfc6b4" stroke-width="1"/>`;
+  // 補助線
+  for (let i = 1; i <= 3; i++){
+    const yy = base - H * i / 3.36;
+    out += `<line x1="10" y1="${yy}" x2="330" y2="${yy}" stroke="#ece5d6" stroke-dasharray="3 4"/>`;
+  }
+  groups.forEach((g, gi) => {
+    const gx = x0 + gi * (gw + 20);
+    vals[gi].forEach((v, i) => {
+      const h = Math.max(0, v) / max * H;
+      const x = gx + i * (bw + gap) + 4;
+      out += `<rect x="${x}" y="${base - h}" width="${bw}" height="${h}" rx="5" fill="${colors[i]}"><title>${man(v)}万円</title></rect>`;
+      out += `<text x="${x + bw / 2}" y="${base - h - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="#1b2430">${man(v)}</text>`;
+    });
+    out += `<text x="${gx + (3 * bw + 2 * gap) / 2 + 4}" y="${base + 20}" text-anchor="middle" font-size="12" font-weight="800" fill="#1b2430">${g.label}</text>`;
+  });
+  out += `<text x="330" y="12" text-anchor="end" font-size="9.5" fill="#5d6573">単位：万円</text>`;
+  svg.innerHTML = out;
+
+  const diffBox = n => {
+    const d = n === 5 ? R.y5 : R.y10;
+    const f = real ? d.freeReal : d.free;
+    return `<div class="cd">${n}年後（現在比）<br>転職 <b class="${cls(d.job - d.now)}">${signed(d.job - d.now)}万</b>／独立 <b class="${cls(f - d.now)}">${signed(f - d.now)}万</b></div>`;
+  };
+  document.getElementById('chartDiff').innerHTML = diffBox(5) + diffBox(10);
+  document.getElementById('chartNote').textContent = real
+    ? '※独立の累積手取りから「退職金の年割ロス」と「厚生年金の将来ロス（受給20年換算）」を差し引いた実質値。昇給・運用益は含みません。'
+    : '※独立は1年目（住民税・健保が前年の会社員所得ベース）＋2年目以降の手取りで累積。年収・年商は横ばい、昇給・運用益は含みません。';
+}
+
+function paintLoss(R){
+  const L = R.loss;
+  document.getElementById('loss').innerHTML = `
+    <div class="loss-item">
+      <div class="lt">退職金ロス（年割の目安）</div>
+      <div class="lv2 num">年 約${man(L.taishokuPerYear)}<small>万円</small>${L.yearsLeft ? `<span style="font-size:12px;font-weight:600;color:var(--sub)">　定年まで${L.yearsLeft}年分で約${man(L.taishokuTotal)}万円</span>` : ''}</div>
+      <div class="ln">想定退職金${S.taishoku.toLocaleString('ja-JP')}万円を勤続38年で年割。転職は転職先に同等の制度がある前提でロス0としています（勤続リセットで減るケースも）。</div>
+    </div>
+    <div class="loss-item">
+      <div class="lt">厚生年金の将来ロス（年額換算の目安）</div>
+      <div class="lv2 num">独立1年ごとに 老後の年金 −${man1(L.pensionPerYear)}<small>万円/年</small></div>
+      <div class="ln">65歳から毎年受け取る報酬比例部分が減ります。受給20年で換算すると独立1年あたり約${man(L.pensionLump)}万円。${L.yearsLeft ? `定年まで${L.yearsLeft}年独立を続けると、年金は年 約${man(L.pensionPerYear * L.yearsLeft)}万円少なくなります。` : ''}国民年金基金・iDeCoで自助的に補うのが一般的です。</div>
+    </div>
+    <div class="loss-item" style="border-left-color:var(--ink);background:var(--soft)">
+      <div class="lt">合計（独立1年あたりの見えないコスト）</div>
+      <div class="lv2 num">約${man(L.annualTotal)}<small>万円/年</small></div>
+      <div class="ln">このほか、会社負担の社会保険料・福利厚生・有給・傷病手当金・失業給付・住宅ローン審査の通りやすさなども会社員の“見えない年収”です。</div>
+    </div>`;
+}
+
+function paintNotes(R){
+  const a = document.getElementById('noteA');
+  const dg = (S.tenshoku - S.salary) * MAN, dn = R.job.net - R.emp.net;
+  if (a) a.innerHTML = `額面が <b>${signed(dg)}万円</b> 変わると、手取りは <b class="${cls(dn)}">${signed(dn)}万円</b>（月 ${signed(dn / 12, 1)}万円）。額面差の約${dg ? Math.round(dn / dg * 100) : 0}%が手元に残る計算です。`;
+  const b = document.getElementById('noteB');
+  if (b) b.innerHTML = `事業所得（青色控除後）<b>${man(R.fr.jigyoShotoku)}万円</b>／国保 <b>${man(R.fr.health)}万円</b>・国民年金 <b>${man(R.fr.nenkin)}万円</b><br>1年目の健康保険は <b>${R.fr1.healthLabel.split('・')[0]}</b>（${man(R.fr1.health)}万円）が有利な想定です。`;
+}
+
+/* ---------- イベント ---------- */
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + t.dataset.tab));
+}));
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  chartMode = b.dataset.mode;
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  update();
+}));
+document.getElementById('resetBtn').addEventListener('click', () => {
+  S = Object.assign({}, DEF);
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  syncInputs(); update();
+  const t = document.getElementById('toast');
+  t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1400);
+});
+
+buildInputs();
+syncInputs();
+update();
+</script>
+</body>
+</html>
